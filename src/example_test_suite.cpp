@@ -2,12 +2,6 @@
 
 namespace godot
 {
-    ExampleTestSuite::ExampleTestSuite()
-    {
-        REGISTER_TEST_CASE(ExampleTestCase1, example_test_case_1);
-        REGISTER_TEST_CASE(ExampleTestCase2, example_test_case_2);
-    }
-
     void ExampleTestSuite::_bind_methods()
     {
         BIND_TEST_CASE(ExampleTestSuite, ExampleTestCase1, example_test_case_1);

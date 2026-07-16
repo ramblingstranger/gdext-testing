@@ -33,8 +33,6 @@ namespace godot
         GDCLASS(ExampleTestSuite, Testing::TestSuite)
 
     public:
-        ExampleTestSuite();
-
         // Test case declarations...
 
     protected:
@@ -52,11 +50,6 @@ namespace godot
 
 namespace godot
 {
-    ExampleTestSuite::ExampleTestSuite()
-    {
-        // Test case registrations...
-    }
-
     void ExampleTestSuite::_bind_methods()
     {
         /// Test case bindings...
@@ -97,9 +90,9 @@ Click "Run all test cases" to run the entire test suite. Some results from the t
 
 ### Test Cases
 
-The `Testing::TestCase` abstract class inherits from `Resource`. A single test suite has a set of test case resources. Each test case shows up in four locations in the test suite source code:
+The `Testing::TestCase` abstract class inherits from `Resource`. A single test suite has a set of test case resources. Each test case shows up in three locations in the test suite source code:
 
-1.  **Declared in the test suite header file using `DECLARE_TEST_CASE`.** This defines the test case class (a subclass of `Testing::TestCase`) and creates the necessary member variables/functions for it to belong to the test suite.
+1.  **Declared in the test suite's header file using `DECLARE_TEST_CASE`.** This defines the test case class (a subclass of `Testing::TestCase`) and creates the necessary member variables/functions for it to belong to the test suite.
 
     ```cpp
     DECLARE_TEST_CASE(ExampleTestCase1, example_test_case_1);
@@ -109,19 +102,13 @@ The `Testing::TestCase` abstract class inherits from `Resource`. A single test s
     >   *   `ExampleTestCase1` is the name of the test case's class.
     >   *   `example_test_case_1` is the name of the property (belonging to the test suite) that refers to this test case. This property will be available from GDScript by that exact name. In C++, you can use `get_test_case_1()` and `set_test_case_1()`.
 
-2.  **Registered in the test suite constructor using `REGISTER_TEST_CASE`.** This adds the test case to a list that the test suite can use to run through all of its test cases.
-
-    ```cpp
-    REGISTER_TEST_CASE(ExampleTestCase1, example_test_case_1);
-    ```
-
-3.  **Bound in the test suite `_bind_methods()` method using `BIND_TEST_CASE`.** This exposes the test case to Godot as a property of the test suite. It also registers the test case class with Godot.
+2.  **Bound in the test suite's `_bind_methods()` method using `BIND_TEST_CASE`.** This exposes the test case to Godot as a property of the test suite. It also registers the test case class with Godot.
 
     ```cpp
     BIND_TEST_CASE(ExampleTestSuite, ExampleTestCase1, example_test_case_1);
     ```
 
-4.  **Defined in the test suite source file using `DEFINE_TEST_CASE`.** Among other things, this defines the actual body of the test case.
+3.  **Defined in the test suite's source file using `DEFINE_TEST_CASE`.** Among other things, this defines the actual body of the test case.
 
     ```cpp
     DEFINE_TEST_CASE(ExampleTestSuite, ExampleTestCase1, example_test_case_1)

@@ -37,9 +37,6 @@
         Ref<TestCaseName> m_ ## test_case_name; \
     public:
 
-#define REGISTER_TEST_CASE(TestCaseName, test_case_name) \
-    m_all_test_cases.push_back({#test_case_name, m_ ## test_case_name});
-
 #define BIND_TEST_CASE(TestSuiteName, TestCaseName, test_case_name) \
     GDREGISTER_CLASS(TestSuiteName::TestCaseName); \
     ClassDB::bind_method(D_METHOD(vformat("get_%s", #test_case_name)), &TestSuiteName::get_ ## test_case_name); \
@@ -68,7 +65,9 @@
             m_ ## test_case_name->set_parent_test_suite(this); \
         auto iter = std::find_if(m_all_test_cases.begin(), m_all_test_cases.end(), \
             [](const std::pair<String, Ref<godot::Testing::TestCase>>& test_case_pair) {return test_case_pair.first == #test_case_name;}); \
-        if (iter != m_all_test_cases.end()) \
+        if (iter == m_all_test_cases.end()) \
+            m_all_test_cases.push_back({#test_case_name, m_ ## test_case_name}); \
+        else \
             iter->second = m_ ## test_case_name; \
     } \
     void TestSuiteName::TestCaseName::test_body()
