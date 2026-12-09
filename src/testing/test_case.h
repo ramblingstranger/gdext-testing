@@ -19,6 +19,8 @@ namespace godot::Testing
         TestSuite* get_parent_test_suite() const;
         void set_parent_test_suite(TestSuite* parent_test_suite);
 
+        virtual String get_name() = 0;
+
         void run();
 
         Callable get_runner();

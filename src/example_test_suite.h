@@ -10,8 +10,8 @@ namespace godot
         GDCLASS(ExampleTestSuite, Testing::TestSuite)
 
     public:
-        DECLARE_TEST_CASE(ExampleTestCase1, example_test_case_1);
-        DECLARE_TEST_CASE(ExampleTestCase2, example_test_case_2);
+        DECLARE_TEST_CASE(ExampleTestSuite, example_test_case_1)
+        DECLARE_TEST_CASE(ExampleTestSuite, example_test_case_2)
 
     protected:
         static void _bind_methods();

@@ -20,25 +20,26 @@
 
 // Macros for setting up test cases within a test suite
 
-#define DECLARE_TEST_CASE(TestCaseName, test_case_name) \
+#define DECLARE_TEST_CASE(TestSuiteName, test_case_name) \
     public: \
-        class TestCaseName : public godot::Testing::TestCase \
+        class TestSuiteName ## _ ## test_case_name : public godot::Testing::TestCase \
         { \
-            GDCLASS(TestCaseName, godot::Testing::TestCase) \
+            GDCLASS(TestSuiteName ## _ ## test_case_name, godot::Testing::TestCase) \
         public: \
             using godot::Testing::TestCase::TestCase; \
+            String get_name() override { return #test_case_name; } \
         protected: \
-            virtual void test_body() override; \
+            void test_body() override; \
             static void _bind_methods() {} \
         }; \
-        Ref<TestCaseName> get_ ## test_case_name() const; \
-        void set_ ## test_case_name(const Ref<TestCaseName>& test_case_name); \
+        Ref<TestSuiteName ## _ ## test_case_name> get_ ## test_case_name() const; \
+        void set_ ## test_case_name(const Ref<TestSuiteName ## _ ## test_case_name>& test_case_name); \
     private: \
-        Ref<TestCaseName> m_ ## test_case_name; \
+        Ref<TestSuiteName ## _ ## test_case_name> m_ ## test_case_name; \
     public:
 
-#define BIND_TEST_CASE(TestSuiteName, TestCaseName, test_case_name) \
-    GDREGISTER_CLASS(TestSuiteName::TestCaseName); \
+#define BIND_TEST_CASE(TestSuiteName, test_case_name) \
+    GDREGISTER_CLASS(TestSuiteName::TestSuiteName ## _ ## test_case_name); \
     ClassDB::bind_method(D_METHOD(vformat("get_%s", #test_case_name)), &TestSuiteName::get_ ## test_case_name); \
     ClassDB::bind_method(D_METHOD(vformat("set_%s", #test_case_name), #test_case_name), &TestSuiteName::set_ ## test_case_name); \
     ADD_PROPERTY( \
@@ -46,19 +47,19 @@
             Variant::OBJECT, \
             #test_case_name, \
             PROPERTY_HINT_RESOURCE_TYPE, \
-            #TestCaseName, \
+            #TestSuiteName "_" #test_case_name, \
             PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_EDITOR_INSTANTIATE_OBJECT \
         ), \
         vformat("set_%s", #test_case_name), \
         vformat("get_%s", #test_case_name) \
     );
 
-#define DEFINE_TEST_CASE(TestSuiteName, TestCaseName, test_case_name) \
-    Ref<TestSuiteName::TestCaseName> TestSuiteName::get_ ## test_case_name() const \
+#define DEFINE_TEST_CASE(TestSuiteName, test_case_name) \
+    Ref<TestSuiteName::TestSuiteName ## _ ## test_case_name> TestSuiteName::get_ ## test_case_name() const \
     { \
         return m_ ## test_case_name; \
     } \
-    void TestSuiteName::set_ ## test_case_name(const Ref<TestCaseName>& test_case_name) \
+    void TestSuiteName::set_ ## test_case_name(const Ref<TestSuiteName ## _ ## test_case_name>& test_case_name) \
     { \
         m_ ## test_case_name = test_case_name; \
         if (m_ ## test_case_name.is_valid()) \
@@ -70,7 +71,7 @@
         else \
             iter->second = m_ ## test_case_name; \
     } \
-    void TestSuiteName::TestCaseName::test_body()
+    void TestSuiteName::TestSuiteName ## _ ## test_case_name::test_body()
 
 // Macros defining common return values for checks
 

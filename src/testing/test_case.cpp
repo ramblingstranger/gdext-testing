@@ -22,7 +22,7 @@ namespace godot::Testing
     void TestCase::run()
     {
         UtilityFunctions::print_rich(LINE);
-        UtilityFunctions::print_rich(vformat("\n%s%s%s running...\n", TEST_NAME_START, this->get_class(), TEST_NAME_END));
+        UtilityFunctions::print_rich(vformat("\n%s%s%s running...\n", TEST_NAME_START, this->get_name(), TEST_NAME_END));
 
         m_passed_checks = 0;
         m_failed_checks = 0;
@@ -43,7 +43,7 @@ namespace godot::Testing
         if (m_errored_checks > 0)
             test_case_results += vformat(" %swith errors%s", ERRORED_START, ERRORED_END);
 
-        UtilityFunctions::print_rich(vformat("%s%s%s results: %s", TEST_NAME_START, this->get_class(), TEST_NAME_END, test_case_results));
+        UtilityFunctions::print_rich(vformat("%s%s%s results: %s", TEST_NAME_START, this->get_name(), TEST_NAME_END, test_case_results));
         UtilityFunctions::print_rich(vformat("    checks passed: %s%s%s", PASSED_START, m_passed_checks, PASSED_END));
         UtilityFunctions::print_rich(vformat("    checks failed: %s%s%s", FAILED_START, m_failed_checks, FAILED_END));
         UtilityFunctions::print_rich(vformat("    checks with unexpected errors: %s%s%s\n", ERRORED_START, m_errored_checks, ERRORED_END));

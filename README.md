@@ -4,7 +4,7 @@ This is a simple testing library to use with C++ GDExtension projects.
 
 There are already many C++ testing libraries available out there. However, I couldn't find any libraries for testing Godot-specific C++ code (i.e. anything using any of the Godot types, functions, etc., which depend on a running instance of Godot). So I created this library for use in one of my personal projects and thought I could share it with others as well.
 
-Using this library, test suites and test cases can be written in C++. However, because of their dependence on Godot types, they must be compiled and run in the Godot editor, along with the GDExtension code that you are testing. I have an example test suite in this repo showing how this works. The C++ source code is at [src/example_test_suite.h](src/example_test_suite.h) and [src/example_test_suite.cpp](src/example_test_suite.cpp), and there is a scene using the example test suite at [example/example_test_suite.tscn](example/example_test_suite.tscn).
+Using this library, test suites and test cases can be written in C++. However, because of their dependence on Godot types, they must be compiled and run in the Godot editor, along with the GDExtension code that you are testing. I have an example test suite in this repo showing how this works. The C++ source code for the example is at [src/example_test_suite.h](src/example_test_suite.h) and [src/example_test_suite.cpp](src/example_test_suite.cpp), and there is a scene using the example test suite at [example/example_test_suite.tscn](example/example_test_suite.tscn).
 
 >   **Note:** I've only compiled for Linux so far. So if you're on another system, you'll first have to compile for your system to see this example working in the Godot editor.
 
@@ -92,26 +92,26 @@ Click "Run all test cases" to run the entire test suite. Some results from the t
 
 The `Testing::TestCase` abstract class inherits from `Resource`. A single test suite has a set of test case resources. Each test case shows up in three locations in the test suite source code:
 
-1.  **Declared in the test suite's header file using `DECLARE_TEST_CASE`.** This defines the test case class (a subclass of `Testing::TestCase`) and creates the necessary member variables/functions for it to belong to the test suite.
+1.  **Declared in the test suite's header file using `DECLARE_TEST_CASE`.** This defines the test case class (a subclass of `Testing::TestCase` with an automatically generated name) and creates the necessary member variables/functions for it to belong to the test suite.
 
     ```cpp
-    DECLARE_TEST_CASE(ExampleTestCase1, example_test_case_1);
+    DECLARE_TEST_CASE(ExampleTestSuite, example_test_case_1)
     ```
 
     >   **Note:**
-    >   *   `ExampleTestCase1` is the name of the test case's class.
+    >   *   The name of the test case class will be automatically generated from the test suite name and the property name. In this case, it will be `ExampleTestSuite_example_test_case_1`. Since this class shouldn't need to be referenced directly, the priority is just to minimize name collisions.
     >   *   `example_test_case_1` is the name of the property (belonging to the test suite) that refers to this test case. This property will be available from GDScript by that exact name. In C++, you can use `get_test_case_1()` and `set_test_case_1()`.
 
 2.  **Bound in the test suite's `_bind_methods()` method using `BIND_TEST_CASE`.** This exposes the test case to Godot as a property of the test suite. It also registers the test case class with Godot.
 
     ```cpp
-    BIND_TEST_CASE(ExampleTestSuite, ExampleTestCase1, example_test_case_1);
+    BIND_TEST_CASE(ExampleTestSuite, example_test_case_1)
     ```
 
 3.  **Defined in the test suite's source file using `DEFINE_TEST_CASE`.** Among other things, this defines the actual body of the test case.
 
     ```cpp
-    DEFINE_TEST_CASE(ExampleTestSuite, ExampleTestCase1, example_test_case_1)
+    DEFINE_TEST_CASE(ExampleTestSuite, example_test_case_1)
     {
         // Test case body...
     }

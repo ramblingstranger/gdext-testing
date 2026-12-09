@@ -4,11 +4,11 @@ namespace godot
 {
     void ExampleTestSuite::_bind_methods()
     {
-        BIND_TEST_CASE(ExampleTestSuite, ExampleTestCase1, example_test_case_1);
-        BIND_TEST_CASE(ExampleTestSuite, ExampleTestCase2, example_test_case_2);
+        BIND_TEST_CASE(ExampleTestSuite, example_test_case_1)
+        BIND_TEST_CASE(ExampleTestSuite, example_test_case_2)
     }
 
-    DEFINE_TEST_CASE(ExampleTestSuite, ExampleTestCase1, example_test_case_1)
+    DEFINE_TEST_CASE(ExampleTestSuite, example_test_case_1)
     {
         CHECK_EQUAL(1, 1);
         CHECK_EQUAL(1, 2);
@@ -20,7 +20,7 @@ namespace godot
         CHECK_APPROX_EQUAL(0.3, 0.1 + 0.2);
     }
 
-    DEFINE_TEST_CASE(ExampleTestSuite, ExampleTestCase2, example_test_case_2)
+    DEFINE_TEST_CASE(ExampleTestSuite, example_test_case_2)
     {
         auto true_with_error = []() -> bool
         {
