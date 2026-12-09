@@ -7,14 +7,14 @@ namespace godot
 {
     class ExampleTestSuite : public Testing::TestSuite
     {
-        GDCLASS(ExampleTestSuite, Testing::TestSuite)
+        TEST_SUITE(ExampleTestSuite)
+
+    protected:
+        static void _bind_methods();
 
     public:
         DECLARE_TEST_CASE(ExampleTestSuite, example_test_case_1)
         DECLARE_TEST_CASE(ExampleTestSuite, example_test_case_2)
-
-    protected:
-        static void _bind_methods();
     };
 }
 

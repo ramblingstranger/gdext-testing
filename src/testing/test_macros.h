@@ -2,6 +2,8 @@
 #define TESTING_MACROS_H
 
 #include <algorithm>
+#include <functional>
+#include <vector>
 
 #include "testing/error_handler.h"
 
@@ -20,6 +22,22 @@
 
 // Macros for setting up test cases within a test suite
 
+#define TEST_SUITE(TestSuiteName) \
+    GDCLASS(TestSuiteName, godot::Testing::TestSuite) \
+    static inline std::vector<std::function<void ()>> s_binders;
+
+#define _BINDER_CONCAT_HELPER(a, b) a ## b
+#define _BINDER_CONCAT(a, b) _BINDER_CONCAT_HELPER(a, b)
+
+#define DECLARE_TEST_CASE_GROUP(group_name_string, prefix_string) \
+    private: \
+        static inline int _BINDER_CONCAT(s_binder_helper_, __LINE__) = []() -> int \
+        { \
+            s_binders.push_back([]() -> void { ADD_GROUP(group_name_string, prefix_string); }); \
+            return 0; \
+        }(); \
+    public:
+
 #define DECLARE_TEST_CASE(TestSuiteName, test_case_name) \
     public: \
         class TestSuiteName ## _ ## test_case_name : public godot::Testing::TestCase \
@@ -36,23 +54,34 @@
         void set_ ## test_case_name(const Ref<TestSuiteName ## _ ## test_case_name>& test_case_name); \
     private: \
         Ref<TestSuiteName ## _ ## test_case_name> m_ ## test_case_name; \
+        static inline int _BINDER_CONCAT(s_binder_helper_, __LINE__) = []() -> int \
+        { \
+            s_binders.push_back([]() -> void \
+            { \
+                GDREGISTER_CLASS(TestSuiteName::TestSuiteName ## _ ## test_case_name); \
+                ClassDB::bind_method(D_METHOD(vformat("get_%s", #test_case_name)), &TestSuiteName::get_ ## test_case_name); \
+                ClassDB::bind_method(D_METHOD(vformat("set_%s", #test_case_name), #test_case_name), &TestSuiteName::set_ ## test_case_name); \
+                ADD_PROPERTY( \
+                    PropertyInfo( \
+                        Variant::OBJECT, \
+                        #test_case_name, \
+                        PROPERTY_HINT_RESOURCE_TYPE, \
+                        #TestSuiteName "_" #test_case_name, \
+                        PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_EDITOR_INSTANTIATE_OBJECT \
+                    ), \
+                    vformat("set_%s", #test_case_name), \
+                    vformat("get_%s", #test_case_name) \
+                ); \
+            }); \
+            return 0; \
+        }(); \
     public:
 
-#define BIND_TEST_CASE(TestSuiteName, test_case_name) \
-    GDREGISTER_CLASS(TestSuiteName::TestSuiteName ## _ ## test_case_name); \
-    ClassDB::bind_method(D_METHOD(vformat("get_%s", #test_case_name)), &TestSuiteName::get_ ## test_case_name); \
-    ClassDB::bind_method(D_METHOD(vformat("set_%s", #test_case_name), #test_case_name), &TestSuiteName::set_ ## test_case_name); \
-    ADD_PROPERTY( \
-        PropertyInfo( \
-            Variant::OBJECT, \
-            #test_case_name, \
-            PROPERTY_HINT_RESOURCE_TYPE, \
-            #TestSuiteName "_" #test_case_name, \
-            PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_EDITOR_INSTANTIATE_OBJECT \
-        ), \
-        vformat("set_%s", #test_case_name), \
-        vformat("get_%s", #test_case_name) \
-    );
+#define BIND_TEST_CASES \
+    for (const std::function<void ()>& binder : s_binders) \
+    { \
+        binder(); \
+    } \
 
 #define DEFINE_TEST_CASE(TestSuiteName, test_case_name) \
     Ref<TestSuiteName::TestSuiteName ## _ ## test_case_name> TestSuiteName::get_ ## test_case_name() const \

@@ -18,9 +18,9 @@ This testing library is made up of test suites, test cases, and checks. A test s
 
 The `Testing::TestSuite` base class inherits from `Node`. All of your test suites should inherit from `Testing::TestSuite`. The basic structure of a test suite is as follows:
 
-```cpp
-// example_test_suite.h
+Header file ([src/example_test_suite.h](src/example_test_suite.h)):
 
+```cpp
 #ifndef EXAMPLE_TEST_SUITE_H
 #define EXAMPLE_TEST_SUITE_H
 
@@ -30,34 +30,36 @@ namespace godot
 {
     class ExampleTestSuite : public Testing::TestSuite
     {
-        GDCLASS(ExampleTestSuite, Testing::TestSuite)
-
-    public:
-        // Test case declarations...
+        TEST_SUITE(ExampleTestSuite)
 
     protected:
         static void _bind_methods();
+
+    public:
+        // Test case declarations...
     };
 }
 
 #endif
 ```
 
-```cpp
-// example_test_suite.cpp
+Source file ([src/example_test_suite.cpp](src/example_test_suite.cpp)):
 
+```cpp
 #include "example_test_suite.h"
 
 namespace godot
 {
     void ExampleTestSuite::_bind_methods()
     {
-        /// Test case bindings...
+        BIND_TEST_CASES
     }
 
     // Test case definitions...
 }
 ```
+
+>   **Note:** The `TEST_SUITE(...)` macro in the header file internally calls the `GDCLASS(...)` macro and also sets up some other static members in order to more easily bind the test cases. With this macro, all test cases declared with `DECLARE_TEST_CASE(...)` (more info below) can be bound with a single call to `BIND_TEST_CASES` in `_bind_methods()`. The body of `_bind_methods()` must be defined after the test cases are declared.
 
 To run a test suite, you will need to add it to a scene in the Godot editor. This means it first has to be registered as a type in your GDExtension's "register_types.cpp" file. For example:
 
@@ -90,9 +92,9 @@ Click "Run all test cases" to run the entire test suite. Some results from the t
 
 ### Test Cases
 
-The `Testing::TestCase` abstract class inherits from `Resource`. A single test suite has a set of test case resources. Each test case shows up in three locations in the test suite source code:
+The `Testing::TestCase` abstract class inherits from `Resource`. A single test suite has a set of test case resources. Each test case shows up in two locations in the test suite source code:
 
-1.  **Declared in the test suite's header file using `DECLARE_TEST_CASE`.** This defines the test case class (a subclass of `Testing::TestCase` with an automatically generated name) and creates the necessary member variables/functions for it to belong to the test suite.
+1.  **Declared in the test suite's header file using `DECLARE_TEST_CASE`.** This defines the test case class (a subclass of `Testing::TestCase` with an automatically generated name) and creates the necessary member variables/functions for it to belong to the test suite. (It also generates some private static members that are used by the `BIND_TEST_CASES` macro in `_bind_members()`.)
 
     ```cpp
     DECLARE_TEST_CASE(ExampleTestSuite, example_test_case_1)
@@ -102,13 +104,7 @@ The `Testing::TestCase` abstract class inherits from `Resource`. A single test s
     >   *   The name of the test case class will be automatically generated from the test suite name and the property name. In this case, it will be `ExampleTestSuite_example_test_case_1`. Since this class shouldn't need to be referenced directly, the priority is just to minimize name collisions.
     >   *   `example_test_case_1` is the name of the property (belonging to the test suite) that refers to this test case. This property will be available from GDScript by that exact name. In C++, you can use `get_test_case_1()` and `set_test_case_1()`.
 
-2.  **Bound in the test suite's `_bind_methods()` method using `BIND_TEST_CASE`.** This exposes the test case to Godot as a property of the test suite. It also registers the test case class with Godot.
-
-    ```cpp
-    BIND_TEST_CASE(ExampleTestSuite, example_test_case_1)
-    ```
-
-3.  **Defined in the test suite's source file using `DEFINE_TEST_CASE`.** Among other things, this defines the actual body of the test case.
+2.  **Defined in the test suite's source file using `DEFINE_TEST_CASE`.** Among other things, this defines the actual body of the test case.
 
     ```cpp
     DEFINE_TEST_CASE(ExampleTestSuite, example_test_case_1)

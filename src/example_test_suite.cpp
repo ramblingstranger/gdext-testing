@@ -4,8 +4,7 @@ namespace godot
 {
     void ExampleTestSuite::_bind_methods()
     {
-        BIND_TEST_CASE(ExampleTestSuite, example_test_case_1)
-        BIND_TEST_CASE(ExampleTestSuite, example_test_case_2)
+        BIND_TEST_CASES
     }
 
     DEFINE_TEST_CASE(ExampleTestSuite, example_test_case_1)
