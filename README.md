@@ -16,7 +16,7 @@ This testing library is made up of test suites, test cases, and checks. A test s
 
 ### Test Suites
 
-The `Testing::TestSuite` base class inherits from `Node`. All of your test suites should inherit from `Testing::TestSuite`. The basic structure of a test suite is as follows:
+The `Testing::TestSuite` base class inherits from `Node`. All of your test suites should inherit from `Testing::TestSuite`, directly or indirectly. The basic structure of a test suite is as follows:
 
 Header file ([src/example_test_suite.h](src/example_test_suite.h)):
 
@@ -30,7 +30,7 @@ namespace godot
 {
     class ExampleTestSuite : public Testing::TestSuite
     {
-        TEST_SUITE(ExampleTestSuite)
+        TEST_SUITE(ExampleTestSuite, Testing::TestSuite)
 
     protected:
         static void _bind_methods();

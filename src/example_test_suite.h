@@ -7,7 +7,7 @@ namespace godot
 {
     class ExampleTestSuite : public Testing::TestSuite
     {
-        TEST_SUITE(ExampleTestSuite)
+        TEST_SUITE(ExampleTestSuite, Testing::TestSuite)
 
     protected:
         static void _bind_methods();

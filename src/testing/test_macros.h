@@ -22,8 +22,8 @@
 
 // Macros for setting up test cases within a test suite
 
-#define TEST_SUITE(TestSuiteName) \
-    GDCLASS(TestSuiteName, godot::Testing::TestSuite) \
+#define TEST_SUITE(TestSuiteName, BaseTestSuiteName) \
+    GDCLASS(TestSuiteName, BaseTestSuiteName) \
     static inline std::vector<std::function<void ()>> s_binders;
 
 #define _BINDER_CONCAT_HELPER(a, b) a ## b
