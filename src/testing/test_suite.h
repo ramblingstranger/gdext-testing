@@ -4,6 +4,7 @@
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/core/math.hpp>
 #include <godot_cpp/variant/callable.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 
 #include <vector>
@@ -24,8 +25,10 @@ namespace godot::Testing
         Callable get_all_test_cases_resetter();
         Callable get_all_test_cases_runner();
 
-        void set_suppress_details(bool suppress_details);
-        bool get_suppress_details() const;
+        void set_run_output_level(TestCase::OutputLevel run_output_level);
+        TestCase::OutputLevel get_run_output_level() const;
+
+        PackedStringArray get_output_lines(TestCase::OutputLevel output_level) const;
 
         std::int64_t get_passed_test_cases() const;
         std::int64_t get_mixed_test_cases() const;
@@ -37,6 +40,19 @@ namespace godot::Testing
         void _notification(int what);
 
     protected:
+        void add_beginning_output_line(TestCase::OutputLevel output_level, const String& output_line);
+        void add_ending_output_line(TestCase::OutputLevel output_level, const String& output_line);
+
+        static void add_output_line(const Ref<TestCase>& test_case, TestCase::OutputLevel output_level, const String& output_line);
+
+        static void set_passed_checks(const Ref<TestCase>& test_case, std::int64_t passed_checks);
+        static void set_failed_checks(const Ref<TestCase>& test_case, std::int64_t failed_checks);
+        static void set_errored_checks(const Ref<TestCase>& test_case, std::int64_t errored_checks);
+
+        static void change_passed_checks(const Ref<TestCase>& test_case, std::int64_t delta_passed_checks);
+        static void change_failed_checks(const Ref<TestCase>& test_case, std::int64_t delta_failed_checks);
+        static void change_errored_checks(const Ref<TestCase>& test_case, std::int64_t delta_errored_checks);
+
         static void _bind_methods();
 
         template <class T>
@@ -53,7 +69,9 @@ namespace godot::Testing
         Callable m_all_test_cases_resetter = Callable(this, "reset_all_test_cases");
         Callable m_all_test_cases_runner = Callable(this, "run_all_test_cases");
 
-        bool m_suppress_details = true;
+        TestCase::OutputLevel m_run_output_level = TestCase::OUTPUT_LEVEL_STANDARD;
+        std::vector<std::pair<TestCase::OutputLevel, String>> m_beginning_output_lines;
+        std::vector<std::pair<TestCase::OutputLevel, String>> m_ending_output_lines;
 
         std::int64_t m_passed_test_cases = 0;
         std::int64_t m_mixed_test_cases = 0;

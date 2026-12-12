@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "testing/error_handler.h"
+#include "testing/test_case.h"
 
 // Macros defining commonly used strings
 
@@ -87,26 +88,23 @@
 
 // Macros for manually passing a check
 
-#define _PRINT_PASSED(check_string) \
-    UtilityFunctions::print_rich(vformat("    %s[PASSED]%s %s", PASSED_START, PASSED_END, check_string)); \
+#define _OUTPUT_PASSED(check_string) \
+    add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_STANDARD, vformat("    %s[PASSED]%s %s", PASSED_START, PASSED_END, check_string)); \
 
-#define _PRINT_FAILED(check_string) \
-    UtilityFunctions::print_rich(vformat("    %s[FAILED]%s %s", FAILED_START, FAILED_END, check_string)); \
+#define _OUTPUT_FAILED(check_string) \
+    add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_STANDARD, vformat("    %s[FAILED]%s %s", FAILED_START, FAILED_END, check_string)); \
 
-#define _PRINT_ERRORED(check_string) \
-    UtilityFunctions::print_rich(vformat("    %s[ERRORED]%s %s", ERRORED_START, ERRORED_END, check_string)); \
+#define _OUTPUT_ERRORED(check_string) \
+    add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_STANDARD, vformat("    %s[ERRORED]%s %s", ERRORED_START, ERRORED_END, check_string)); \
 
 #define _CHECK_PASS_FAIL_CUSTOM(COUNT, MESSAGE, PASS_OR_FAIL, passed_or_failed_checks, check_result) \
     [&]() -> int \
     { \
-        _PRINT_ ## PASS_OR_FAIL ## ED(vformat("CHECK_%s_CUSTOM(COUNT, MESSAGE)", #PASS_OR_FAIL)); \
-        if (!test_case->get_suppress_details()) \
-        { \
-            UtilityFunctions::print_rich(vformat("        COUNT: %s", COUNT)); \
-            UtilityFunctions::print_rich(vformat("        MESSAGE: %s", MESSAGE)); \
-            UtilityFunctions::print_rich(""); \
-        } \
-        test_case->change_ ## passed_or_failed_checks(COUNT); \
+        _OUTPUT_ ## PASS_OR_FAIL ## ED(vformat("CHECK_%s_CUSTOM(COUNT, MESSAGE)", #PASS_OR_FAIL)); \
+        add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_VERBOSE, vformat("        COUNT: %s", COUNT)); \
+        add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_VERBOSE, vformat("        MESSAGE: %s", MESSAGE)); \
+        add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_VERBOSE, ""); \
+        change_ ## passed_or_failed_checks(test_case, COUNT); \
         return check_result; \
     }()
 
@@ -117,10 +115,9 @@
 #define _CHECK_PASS_FAIL(PASS_OR_FAIL, passed_or_failed_checks, check_result) \
     [&]() -> int \
     { \
-        UtilityFunctions::print_rich(vformat("    %s[%sED]%s CHECK_%s()", PASS_OR_FAIL ## ED_START, #PASS_OR_FAIL, PASS_OR_FAIL ## ED_END, #PASS_OR_FAIL)); \
-        if (!test_case->get_suppress_details()) \
-            UtilityFunctions::print_rich(""); \
-        test_case->change_ ## passed_or_failed_checks(1); \
+        add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_STANDARD, vformat("    %s[%sED]%s CHECK_%s()", PASS_OR_FAIL ## ED_START, #PASS_OR_FAIL, PASS_OR_FAIL ## ED_END, #PASS_OR_FAIL)); \
+        add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_VERBOSE, ""); \
+        change_ ## passed_or_failed_checks(test_case, 1); \
         return check_result; \
     }()
 
@@ -153,19 +150,19 @@
 #define _SUPPRESS_AND_COUNT_PUSH_WARNING(EXPR, count) \
     _SUPPRESS_AND_COUNT(EXPR, count, push_warning, push_warning, true)
 
-#define _PRINT_ERRORED_DETAILS(error_count, get_last_n_function) \
+#define _OUTPUT_ERRORED_DETAILS(error_count, get_last_n_function) \
     [&]() \
     { \
         PackedStringArray error_messages = ErrorHandler::get_last_n_function(error_count); \
         if (error_messages.size() == 1) \
         { \
-            UtilityFunctions::print_rich(vformat("        error: %s", error_messages[0])); \
+            add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_VERBOSE, vformat("        error: %s", error_messages[0])); \
         } \
         else if (error_messages.size() > 1) \
         { \
-            UtilityFunctions::print_rich("        errors:"); \
+            add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_VERBOSE, "        errors:"); \
             for (std::int64_t i = 0; i < error_messages.size(); ++i) \
-                UtilityFunctions::print_rich(vformat("            %s", error_messages[i])); \
+                add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_VERBOSE, vformat("            %s", error_messages[i])); \
         } \
     }()
 
@@ -177,28 +174,21 @@
         int check_result; \
         if (count count_comparison_operator count_comparison_value) \
         { \
-            _PRINT_PASSED(check_string); \
-            if (!test_case->get_suppress_details()) \
-            { \
-                UtilityFunctions::print_rich(vformat("        EXPR code: %s", #EXPR)); \
-                _PRINT_ERRORED_DETAILS(count, get_last_n_function); \
-            } \
-            test_case->change_passed_checks(1); \
+            _OUTPUT_PASSED(check_string); \
+            add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_VERBOSE, vformat("        EXPR code: %s", #EXPR)); \
+            _OUTPUT_ERRORED_DETAILS(count, get_last_n_function); \
+            change_passed_checks(test_case, 1); \
             check_result = CHECK_PASSED; \
         } \
         else \
         { \
-            _PRINT_FAILED(check_string); \
-            if (!test_case->get_suppress_details()) \
-            { \
-                UtilityFunctions::print_rich(vformat("        EXPR code: %s", #EXPR)); \
-                _PRINT_ERRORED_DETAILS(count, get_last_n_function); \
-            } \
-            test_case->change_failed_checks(1); \
+            _OUTPUT_FAILED(check_string); \
+            add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_VERBOSE, vformat("        EXPR code: %s", #EXPR)); \
+            _OUTPUT_ERRORED_DETAILS(count, get_last_n_function); \
+            change_failed_checks(test_case, 1); \
             check_result = CHECK_FAILED; \
         } \
-        if (!test_case->get_suppress_details()) \
-            UtilityFunctions::print_rich(""); \
+        add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_VERBOSE, ""); \
         return check_result; \
     }()
 
@@ -228,11 +218,11 @@
 
 // Macros for checking if an expression is true or false
 
-#define _PRINT_CODE_AND_VALUE(EXPR, expr_string, expr_value) \
+#define _OUTPUT_CODE_AND_VALUE(EXPR, expr_string, expr_value) \
     [&]() \
     { \
-        UtilityFunctions::print_rich(vformat("        %s code: %s", expr_string, #EXPR)); \
-        UtilityFunctions::print_rich(vformat("        %s value: %s", expr_string, godot::Testing::to_string(expr_value))); \
+        add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_VERBOSE, vformat("        %s code: %s", expr_string, #EXPR)); \
+        add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_VERBOSE, vformat("        %s value: %s", expr_string, godot::Testing::to_string(expr_value))); \
     }()
 
 #define _CHECK_BOOL(EXPR, not_operator, TRUE_OR_FALSE) \
@@ -248,33 +238,27 @@
         int check_result; \
         if (error_count > 0) \
         { \
-            _PRINT_ERRORED(check_string); \
-            if (!test_case->get_suppress_details()) \
-            { \
-                _PRINT_CODE_AND_VALUE(EXPR, "EXPR", expr_value); \
-                _PRINT_ERRORED_DETAILS(error_count, get_last_n_errors); \
-            } \
-            test_case->change_errored_checks(1); \
+            _OUTPUT_ERRORED(check_string); \
+            _OUTPUT_CODE_AND_VALUE(EXPR, "EXPR", expr_value); \
+            _OUTPUT_ERRORED_DETAILS(error_count, get_last_n_errors); \
+            change_errored_checks(test_case, 1); \
             check_result = CHECK_ERRORED; \
         } \
         else if (not_operator(expr_value)) \
         { \
-            _PRINT_PASSED(check_string); \
-            if (!test_case->get_suppress_details()) \
-                _PRINT_CODE_AND_VALUE(EXPR, "EXPR", expr_value); \
-            test_case->change_passed_checks(1); \
+            _OUTPUT_PASSED(check_string); \
+            _OUTPUT_CODE_AND_VALUE(EXPR, "EXPR", expr_value); \
+            change_passed_checks(test_case, 1); \
             check_result = CHECK_PASSED; \
         } \
         else \
         { \
-            _PRINT_FAILED(check_string); \
-            if (!test_case->get_suppress_details()) \
-                _PRINT_CODE_AND_VALUE(EXPR, "EXPR", expr_value); \
-            test_case->change_failed_checks(1); \
+            _OUTPUT_FAILED(check_string); \
+            _OUTPUT_CODE_AND_VALUE(EXPR, "EXPR", expr_value); \
+            change_failed_checks(test_case, 1); \
             check_result = CHECK_FAILED; \
         } \
-        if (!test_case->get_suppress_details()) \
-            UtilityFunctions::print_rich(""); \
+        add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_VERBOSE, ""); \
         return check_result; \
     }()
 
@@ -306,40 +290,30 @@
         int check_result; \
         if (error_count > 0) \
         { \
-            _PRINT_ERRORED(check_string); \
-            if (!test_case->get_suppress_details()) \
-            { \
-                _PRINT_CODE_AND_VALUE(EXPR_A, "EXPR_A", expr_a_value); \
-                _PRINT_CODE_AND_VALUE(EXPR_B, "EXPR_B", expr_b_value); \
-                _PRINT_ERRORED_DETAILS(error_count, get_last_n_errors); \
-            } \
-            test_case->change_errored_checks(1); \
+            _OUTPUT_ERRORED(check_string); \
+            _OUTPUT_CODE_AND_VALUE(EXPR_A, "EXPR_A", expr_a_value); \
+            _OUTPUT_CODE_AND_VALUE(EXPR_B, "EXPR_B", expr_b_value); \
+            _OUTPUT_ERRORED_DETAILS(error_count, get_last_n_errors); \
+            change_errored_checks(test_case, 1); \
             check_result = CHECK_ERRORED; \
         } \
         else if (_ ## COMPARE(expr_a_value, expr_b_value)) \
         { \
-            _PRINT_PASSED(check_string); \
-            if (!test_case->get_suppress_details()) \
-            { \
-                _PRINT_CODE_AND_VALUE(EXPR_A, "EXPR_A", expr_a_value); \
-                _PRINT_CODE_AND_VALUE(EXPR_B, "EXPR_B", expr_b_value); \
-            } \
-            test_case->change_passed_checks(1); \
+            _OUTPUT_PASSED(check_string); \
+            _OUTPUT_CODE_AND_VALUE(EXPR_A, "EXPR_A", expr_a_value); \
+            _OUTPUT_CODE_AND_VALUE(EXPR_B, "EXPR_B", expr_b_value); \
+            change_passed_checks(test_case, 1); \
             check_result = CHECK_PASSED; \
         } \
         else \
         { \
-            _PRINT_FAILED(check_string); \
-            if (!test_case->get_suppress_details()) \
-            { \
-                _PRINT_CODE_AND_VALUE(EXPR_A, "EXPR_A", expr_a_value); \
-                _PRINT_CODE_AND_VALUE(EXPR_B, "EXPR_B", expr_b_value); \
-            } \
-            test_case->change_failed_checks(1); \
+            _OUTPUT_FAILED(check_string); \
+            _OUTPUT_CODE_AND_VALUE(EXPR_A, "EXPR_A", expr_a_value); \
+            _OUTPUT_CODE_AND_VALUE(EXPR_B, "EXPR_B", expr_b_value); \
+            change_failed_checks(test_case, 1); \
             check_result = CHECK_ERRORED; \
         } \
-        if (!test_case->get_suppress_details()) \
-            UtilityFunctions::print_rich(""); \
+        add_output_line(test_case, godot::Testing::TestCase::OUTPUT_LEVEL_VERBOSE, ""); \
         return check_result; \
     }()
 
