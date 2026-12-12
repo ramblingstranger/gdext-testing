@@ -130,6 +130,29 @@
 
 // Macros for checking for the existence (or non-existence) of errors
 
+#define _SUPPRESS_AND_COUNT(EXPR, count, count_name, suppress_name, suppress_value) \
+    [&]() \
+    { \
+        std::int64_t previous_count = ErrorHandler::get_ ## count_name ## _count(); \
+        auto previous_suppress = ErrorHandler::get_suppress_ ## suppress_name(); \
+        ErrorHandler::set_suppress_ ## suppress_name(suppress_value); \
+        EXPR; \
+        ErrorHandler::set_suppress_ ## suppress_name(previous_suppress); \
+        count = ErrorHandler::get_ ## count_name ## _count() - previous_count; \
+    }()
+
+#define _SUPPRESS_AND_COUNT_ALL_ERRORS(EXPR, count) \
+    _SUPPRESS_AND_COUNT(EXPR, count, total, all, std::make_tuple(true, true, true))
+
+#define _SUPPRESS_AND_COUNT_PRINTERR(EXPR, count) \
+    _SUPPRESS_AND_COUNT(EXPR, count, printerr, printerr, true)
+
+#define _SUPPRESS_AND_COUNT_PUSH_ERROR(EXPR, count) \
+    _SUPPRESS_AND_COUNT(EXPR, count, push_error, push_error, true)
+
+#define _SUPPRESS_AND_COUNT_PUSH_WARNING(EXPR, count) \
+    _SUPPRESS_AND_COUNT(EXPR, count, push_warning, push_warning, true)
+
 #define _PRINT_ERRORED_DETAILS(error_count, get_last_n_function) \
     [&]() \
     { \
@@ -150,7 +173,7 @@
     [&]() -> int \
     { \
         std::int64_t count = 0; \
-        SUPPRESS_AND_COUNT_ ## ERROR_MACRO_SUFFIX(EXPR, count); \
+        _SUPPRESS_AND_COUNT_ ## ERROR_MACRO_SUFFIX(EXPR, count); \
         int check_result; \
         if (count count_comparison_operator count_comparison_value) \
         { \
