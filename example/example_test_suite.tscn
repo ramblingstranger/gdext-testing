@@ -1,9 +1,3 @@
-[gd_scene load_steps=3 format=3 uid="uid://ddhesf4vwrtrm"]
-
-[sub_resource type="ExampleTestSuite_example_test_case_1" id="ExampleTestSuite_example_test_case_1_5lspx"]
-
-[sub_resource type="ExampleTestSuite_example_test_case_2" id="ExampleTestSuite_example_test_case_2_bski3"]
+[gd_scene format=3 uid="uid://ddhesf4vwrtrm"]
 
 [node name="ExampleTestSuite" type="ExampleTestSuite"]
-example_test_case_1 = SubResource("ExampleTestSuite_example_test_case_1_5lspx")
-example_test_case_2 = SubResource("ExampleTestSuite_example_test_case_2_bski3")

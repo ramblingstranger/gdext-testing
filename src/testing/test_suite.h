@@ -1,12 +1,12 @@
 #ifndef TEST_SUITE_H
 #define TEST_SUITE_H
 
-#include <godot_cpp/variant/callable.hpp>
-#include <godot_cpp/core/math.hpp>
 #include <godot_cpp/classes/node.hpp>
+#include <godot_cpp/core/math.hpp>
+#include <godot_cpp/variant/callable.hpp>
+#include <godot_cpp/variant/typed_array.hpp>
 
 #include <vector>
-#include <utility>
 
 #include "testing/test_case.h"
 #include "testing/test_macros.h"
@@ -18,24 +18,39 @@ namespace godot::Testing
         GDCLASS(TestSuite, Node)
 
     public:
+        void reset_all_test_cases();
         void run_all_test_cases();
 
+        Callable get_all_test_cases_resetter();
         Callable get_all_test_cases_runner();
 
-        bool get_suppress_details() const;
         void set_suppress_details(bool suppress_details);
+        bool get_suppress_details() const;
 
         std::int64_t get_passed_test_cases() const;
         std::int64_t get_mixed_test_cases() const;
         std::int64_t get_failed_test_cases() const;
         std::int64_t get_errored_test_cases() const;
 
+        TypedArray<Ref<TestCase>> get_all_test_cases();
+
+        void _notification(int what);
+
     protected:
         static void _bind_methods();
 
-        std::vector<std::pair<String, Ref<TestCase>>> m_all_test_cases;
+        template <class T>
+        static void bind_test_case(
+            const char* test_case_name,
+            void (T::*set_test_case)(const Ref<TestCase>&),
+            Ref<TestCase> (T::*get_test_case)() const,
+            void (T::*test_case_body)(const Ref<TestCase>&)
+        );
+
+        std::vector<Ref<TestCase>> m_all_test_cases;
 
     private:
+        Callable m_all_test_cases_resetter = Callable(this, "reset_all_test_cases");
         Callable m_all_test_cases_runner = Callable(this, "run_all_test_cases");
 
         bool m_suppress_details = true;
@@ -47,6 +62,30 @@ namespace godot::Testing
 
         const String LINE = String("=").repeat(80);
     };
+
+    template <class T>
+    void TestSuite::bind_test_case(
+        const char* test_case_name,
+        void (T::*set_test_case)(const Ref<TestCase>&),
+        Ref<TestCase> (T::*get_test_case)() const,
+        void (T::*test_case_body)(const Ref<TestCase>&)
+    ) {
+        auto get_class_static = T::get_class_static;
+        ClassDB::bind_method(D_METHOD(vformat("set_%s", test_case_name), test_case_name), set_test_case);
+        ClassDB::bind_method(D_METHOD(vformat("get_%s", test_case_name)), get_test_case);
+        ADD_PROPERTY(
+            PropertyInfo(
+                Variant::OBJECT,
+                test_case_name,
+                PROPERTY_HINT_RESOURCE_TYPE,
+                "TestCase",
+                PROPERTY_USAGE_READ_ONLY | PROPERTY_USAGE_EDITOR
+            ),
+            vformat("set_%s", test_case_name),
+            vformat("get_%s", test_case_name)
+        );
+        ClassDB::bind_method(D_METHOD(vformat("%s_test_case_body", test_case_name)), test_case_body);
+    }
 
     template <class T>
     String to_string(const T& t)

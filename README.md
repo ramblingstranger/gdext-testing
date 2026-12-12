@@ -18,8 +18,6 @@ This testing library is made up of test suites, test cases, and checks. A test s
 
 The `Testing::TestSuite` base class inherits from `Node`. All of your test suites should inherit from `Testing::TestSuite`, directly or indirectly. The basic structure of a test suite is as follows:
 
-Header file ([src/example_test_suite.h](src/example_test_suite.h)):
-
 ```cpp
 #ifndef EXAMPLE_TEST_SUITE_H
 #define EXAMPLE_TEST_SUITE_H
@@ -33,33 +31,20 @@ namespace godot
         TEST_SUITE(ExampleTestSuite, Testing::TestSuite)
 
     protected:
-        static void _bind_methods();
+        static void _bind_methods()
+        {
+            BIND_TEST_CASES
+        }
 
     public:
-        // Test case declarations...
+        // Test case definitions...
     };
 }
 
 #endif
 ```
 
-Source file ([src/example_test_suite.cpp](src/example_test_suite.cpp)):
-
-```cpp
-#include "example_test_suite.h"
-
-namespace godot
-{
-    void ExampleTestSuite::_bind_methods()
-    {
-        BIND_TEST_CASES
-    }
-
-    // Test case definitions...
-}
-```
-
->   **Note:** The `TEST_SUITE(...)` macro in the header file internally calls the `GDCLASS(...)` macro and also sets up some other static members in order to more easily bind the test cases. With this macro, all test cases declared with `DECLARE_TEST_CASE(...)` (more info below) can be bound with a single call to `BIND_TEST_CASES` in `_bind_methods()`. The body of `_bind_methods()` must be defined after the test cases are declared.
+>   **Note:** The `TEST_SUITE(...)` macro in the header file internally calls the `GDCLASS(...)` macro and also sets up some other static members in order to more easily bind the test cases. With this macro, all test cases declared with `TEST_CASE(...)` (more info below) can be bound with a single call to `BIND_TEST_CASES` in `_bind_methods()`.
 
 To run a test suite, you will need to add it to a scene in the Godot editor. This means it first has to be registered as a type in your GDExtension's "register_types.cpp" file. For example:
 
@@ -72,7 +57,7 @@ void initialize_gdext_testing_module(ModuleInitializationLevel p_level)
         return;
 
     // Also make sure to register the base types
-    GDREGISTER_ABSTRACT_CLASS(Testing::TestCase);
+    GDREGISTER_CLASS(Testing::TestCase);
     GDREGISTER_CLASS(Testing::TestSuite);
 
     // Register your specific test suite
@@ -92,26 +77,63 @@ Click "Run all test cases" to run the entire test suite. Some results from the t
 
 ### Test Cases
 
-The `Testing::TestCase` abstract class inherits from `Resource`. A single test suite has a set of test case resources. Each test case shows up in two locations in the test suite source code:
+The `Testing::TestCase` class inherits from `Resource`. A single test suite (node) has a set of test cases (resources). Each test case must be declared in the test suite's header file using the macro `TEST_CASE(...)`. Among other things, this creates the necessary member variables/functions for the test case to belong to the test suite.
 
-1.  **Declared in the test suite's header file using `DECLARE_TEST_CASE`.** This defines the test case class (a subclass of `Testing::TestCase` with an automatically generated name) and creates the necessary member variables/functions for it to belong to the test suite. (It also generates some private static members that are used by the `BIND_TEST_CASES` macro in `_bind_members()`.)
-
-    ```cpp
-    DECLARE_TEST_CASE(ExampleTestSuite, example_test_case_1)
-    ```
-
-    >   **Note:**
-    >   *   The name of the test case class will be automatically generated from the test suite name and the property name. In this case, it will be `ExampleTestSuite_example_test_case_1`. Since this class shouldn't need to be referenced directly, the priority is just to minimize name collisions.
-    >   *   `example_test_case_1` is the name of the property (belonging to the test suite) that refers to this test case. This property will be available from GDScript by that exact name. In C++, you can use `get_test_case_1()` and `set_test_case_1()`.
-
-2.  **Defined in the test suite's source file using `DEFINE_TEST_CASE`.** Among other things, this defines the actual body of the test case.
-
-    ```cpp
-    DEFINE_TEST_CASE(ExampleTestSuite, example_test_case_1)
+```cpp
+namespace godot
+{
+    class ExampleTestSuite : public Testing::TestSuite
     {
-        // Test case body...
+        // ...
+
+    public:
+        TEST_CASE(example_test_case_1)
+        {
+            CHECK_EQUAL(1, 1);
+            CHECK_EQUAL(1, 2);
+
+            CHECK_NOT_EQUAL(1, 1);
+            CHECK_NOT_EQUAL(1, 2);
+
+            CHECK_EQUAL(0.3, 0.1 + 0.2);
+            CHECK_APPROX_EQUAL(0.3, 0.1 + 0.2);
+        }
+
+        // ...
+    };
+}
+```
+
+>   **Note:** `example_test_case_1` is the name of the property (belonging to the test suite) that refers to this test case. This property will be available from GDScript by that exact name. In C++, you can use `get_example_test_case_1()` and `set_example_test_case_1()`.
+
+The body of the test case is a member function of the test suite, so in the body `this` refers to the test suite. The test case is passed as an argument called `test_case` to this member function.
+
+The `TEST_CASE(<test_case_name>)` macro generates the name for this function as `<test_case_name>_test_case_body()` (so in this case, it is `example_test_case_1_test_case_body()`). You have three options for where you define this member function:
+
+1.  Inline in the class body right underneath the `TEST_CASE(...)` macro, as shown in the example above. If you don't do this, you'll need to add a `;` after the macro.
+
+2.  Later on in the header file, after the test suite class definition, using the `HEADER_TEST_CASE(...)` macro:
+    ```cpp
+    HEADER_TEST_CASE(ExampleTestSuite, example_test_case_1)
+    {
+        // ...
     }
     ```
+
+3.  In a separate source file, using the `SOURCE_TEST_CASE(...)` macro:
+    ```cpp
+    SOURCE_TEST_CASE(ExampleTestSuite, example_test_case_1)
+    {
+        // ...
+    }
+    ```
+
+>   **Note:** Although the test case body is a public member function and is exposed to Godot, it is not designed to be called directly. If you need to manually run a test case from code, it's usually best to access the `TestCase` instance and call `run()` on it.
+>   ```cpp
+>   godot::Testing::TestSuite* example_test_suite = /*...*/;
+>   Ref<godot::Testing::TestCase> example_test_case_1 = example_test_suite->get_examle_test_case_1();
+>   example_test_case->run();
+>   ```
 
 If set up correctly, each test case will show up as an individual property in the "Inspector" for the test suite:
 

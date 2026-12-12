@@ -24,12 +24,13 @@
 
 #define TEST_SUITE(TestSuiteName, BaseTestSuiteName) \
     GDCLASS(TestSuiteName, BaseTestSuiteName) \
+    using ThisTestSuite = TestSuiteName; \
     static inline std::vector<std::function<void ()>> s_binders;
 
 #define _BINDER_CONCAT_HELPER(a, b) a ## b
 #define _BINDER_CONCAT(a, b) _BINDER_CONCAT_HELPER(a, b)
 
-#define DECLARE_TEST_CASE_GROUP(group_name_string, prefix_string) \
+#define TEST_CASE_GROUP(group_name_string, prefix_string) \
     private: \
         static inline int _BINDER_CONCAT(s_binder_helper_, __LINE__) = []() -> int \
         { \
@@ -38,44 +39,33 @@
         }(); \
     public:
 
-#define DECLARE_TEST_CASE(TestSuiteName, test_case_name) \
-    public: \
-        class TestSuiteName ## _ ## test_case_name : public godot::Testing::TestCase \
-        { \
-            GDCLASS(TestSuiteName ## _ ## test_case_name, godot::Testing::TestCase) \
-        public: \
-            using godot::Testing::TestCase::TestCase; \
-            String get_name() override { return #test_case_name; } \
-        protected: \
-            void test_body() override; \
-            static void _bind_methods() {} \
-        }; \
-        Ref<TestSuiteName ## _ ## test_case_name> get_ ## test_case_name() const; \
-        void set_ ## test_case_name(const Ref<TestSuiteName ## _ ## test_case_name>& test_case_name); \
+#define TEST_CASE(test_case_name); \
     private: \
-        Ref<TestSuiteName ## _ ## test_case_name> m_ ## test_case_name; \
-        static inline int _BINDER_CONCAT(s_binder_helper_, __LINE__) = []() -> int \
+        Ref<godot::Testing::TestCase> m_ ## test_case_name; \
+        static void s_ ## test_case_name ## _binder() \
         { \
-            s_binders.push_back([]() -> void \
-            { \
-                GDREGISTER_CLASS(TestSuiteName::TestSuiteName ## _ ## test_case_name); \
-                ClassDB::bind_method(D_METHOD(vformat("get_%s", #test_case_name)), &TestSuiteName::get_ ## test_case_name); \
-                ClassDB::bind_method(D_METHOD(vformat("set_%s", #test_case_name), #test_case_name), &TestSuiteName::set_ ## test_case_name); \
-                ADD_PROPERTY( \
-                    PropertyInfo( \
-                        Variant::OBJECT, \
-                        #test_case_name, \
-                        PROPERTY_HINT_RESOURCE_TYPE, \
-                        #TestSuiteName "_" #test_case_name, \
-                        PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_EDITOR_INSTANTIATE_OBJECT \
-                    ), \
-                    vformat("set_%s", #test_case_name), \
-                    vformat("get_%s", #test_case_name) \
-                ); \
-            }); \
+            godot::Testing::TestSuite::bind_test_case<ThisTestSuite>( \
+                #test_case_name, \
+                &ThisTestSuite::set_ ## test_case_name, \
+                &ThisTestSuite::get_ ## test_case_name, \
+                &ThisTestSuite::test_case_name ## _test_case_body \
+            ); \
+        } \
+        static inline int s_ ## test_case_name ## _binder_helper = []() -> int \
+        { \
+            s_binders.push_back(s_ ## test_case_name ## _binder); \
             return 0; \
         }(); \
-    public:
+    public: \
+        void set_ ## test_case_name(const Ref<godot::Testing::TestCase>& test_case_name) \
+        { \
+            m_ ## test_case_name = test_case_name; \
+        } \
+        Ref<godot::Testing::TestCase> get_ ## test_case_name() const \
+        { \
+            return m_ ## test_case_name; \
+        } \
+        void test_case_name ## _test_case_body(const Ref<godot::Testing::TestCase>& test_case)
 
 #define BIND_TEST_CASES \
     for (const std::function<void ()>& binder : s_binders) \
@@ -83,24 +73,11 @@
         binder(); \
     } \
 
-#define DEFINE_TEST_CASE(TestSuiteName, test_case_name) \
-    Ref<TestSuiteName::TestSuiteName ## _ ## test_case_name> TestSuiteName::get_ ## test_case_name() const \
-    { \
-        return m_ ## test_case_name; \
-    } \
-    void TestSuiteName::set_ ## test_case_name(const Ref<TestSuiteName ## _ ## test_case_name>& test_case_name) \
-    { \
-        m_ ## test_case_name = test_case_name; \
-        if (m_ ## test_case_name.is_valid()) \
-            m_ ## test_case_name->set_parent_test_suite(this); \
-        auto iter = std::find_if(m_all_test_cases.begin(), m_all_test_cases.end(), \
-            [](const std::pair<String, Ref<godot::Testing::TestCase>>& test_case_pair) {return test_case_pair.first == #test_case_name;}); \
-        if (iter == m_all_test_cases.end()) \
-            m_all_test_cases.push_back({#test_case_name, m_ ## test_case_name}); \
-        else \
-            iter->second = m_ ## test_case_name; \
-    } \
-    void TestSuiteName::TestSuiteName ## _ ## test_case_name::test_body()
+#define HEADER_TEST_CASE(TestSuiteName, test_case_name) \
+        inline void TestSuiteName::test_case_name ## _test_case_body(const Ref<godot::Testing::TestCase>& test_case)
+
+#define SOURCE_TEST_CASE(TestSuiteName, test_case_name) \
+        void TestSuiteName::test_case_name ## _test_case_body(const Ref<godot::Testing::TestCase>& test_case)
 
 // Macros defining common return values for checks
 
@@ -123,33 +100,33 @@
     [&]() -> int \
     { \
         _PRINT_ ## PASS_OR_FAIL ## ED(vformat("CHECK_%s_CUSTOM(COUNT, MESSAGE)", #PASS_OR_FAIL)); \
-        if (!m_suppress_details) \
+        if (!test_case->get_suppress_details()) \
         { \
             UtilityFunctions::print_rich(vformat("        COUNT: %s", COUNT)); \
             UtilityFunctions::print_rich(vformat("        MESSAGE: %s", MESSAGE)); \
             UtilityFunctions::print_rich(""); \
         } \
-        passed_or_failed_checks += COUNT; \
+        test_case->change_ ## passed_or_failed_checks(COUNT); \
         return check_result; \
     }()
 
-#define CHECK_PASS_CUSTOM(COUNT, MESSAGE) _CHECK_PASS_FAIL_CUSTOM(COUNT, MESSAGE, PASS, m_passed_checks, CHECK_PASSED)
+#define CHECK_PASS_CUSTOM(COUNT, MESSAGE) _CHECK_PASS_FAIL_CUSTOM(COUNT, MESSAGE, PASS, passed_checks, CHECK_PASSED)
 
-#define CHECK_FAIL_CUSTOM(COUNT, MESSAGE) _CHECK_PASS_FAIL_CUSTOM(COUNT, MESSAGE, FAIL, m_failed_checks, CHECK_FAILED)
+#define CHECK_FAIL_CUSTOM(COUNT, MESSAGE) _CHECK_PASS_FAIL_CUSTOM(COUNT, MESSAGE, FAIL, failed_checks, CHECK_FAILED)
 
 #define _CHECK_PASS_FAIL(PASS_OR_FAIL, passed_or_failed_checks, check_result) \
     [&]() -> int \
     { \
         UtilityFunctions::print_rich(vformat("    %s[%sED]%s CHECK_%s()", PASS_OR_FAIL ## ED_START, #PASS_OR_FAIL, PASS_OR_FAIL ## ED_END, #PASS_OR_FAIL)); \
-        if (!m_suppress_details) \
+        if (!test_case->get_suppress_details()) \
             UtilityFunctions::print_rich(""); \
-        passed_or_failed_checks++; \
+        test_case->change_ ## passed_or_failed_checks(1); \
         return check_result; \
     }()
 
-#define CHECK_PASS() _CHECK_PASS_FAIL(PASS, m_passed_checks, CHECK_PASSED)
+#define CHECK_PASS() _CHECK_PASS_FAIL(PASS, passed_checks, CHECK_PASSED)
 
-#define CHECK_FAIL() _CHECK_PASS_FAIL(FAIL, m_failed_checks, CHECK_FAILED)
+#define CHECK_FAIL() _CHECK_PASS_FAIL(FAIL, failed_checks, CHECK_FAILED)
 
 // Macros for checking for the existence (or non-existence) of errors
 
@@ -178,26 +155,26 @@
         if (count count_comparison_operator count_comparison_value) \
         { \
             _PRINT_PASSED(check_string); \
-            if (!m_suppress_details) \
+            if (!test_case->get_suppress_details()) \
             { \
                 UtilityFunctions::print_rich(vformat("        EXPR code: %s", #EXPR)); \
                 _PRINT_ERRORED_DETAILS(count, get_last_n_function); \
             } \
-            m_passed_checks++; \
+            test_case->change_passed_checks(1); \
             check_result = CHECK_PASSED; \
         } \
         else \
         { \
             _PRINT_FAILED(check_string); \
-            if (!m_suppress_details) \
+            if (!test_case->get_suppress_details()) \
             { \
                 UtilityFunctions::print_rich(vformat("        EXPR code: %s", #EXPR)); \
                 _PRINT_ERRORED_DETAILS(count, get_last_n_function); \
             } \
-            m_failed_checks++; \
+            test_case->change_failed_checks(1); \
             check_result = CHECK_FAILED; \
         } \
-        if (!m_suppress_details) \
+        if (!test_case->get_suppress_details()) \
             UtilityFunctions::print_rich(""); \
         return check_result; \
     }()
@@ -249,31 +226,31 @@
         if (error_count > 0) \
         { \
             _PRINT_ERRORED(check_string); \
-            if (!m_suppress_details) \
+            if (!test_case->get_suppress_details()) \
             { \
                 _PRINT_CODE_AND_VALUE(EXPR, "EXPR", expr_value); \
                 _PRINT_ERRORED_DETAILS(error_count, get_last_n_errors); \
             } \
-            m_errored_checks++; \
+            test_case->change_errored_checks(1); \
             check_result = CHECK_ERRORED; \
         } \
         else if (not_operator(expr_value)) \
         { \
             _PRINT_PASSED(check_string); \
-            if (!m_suppress_details) \
+            if (!test_case->get_suppress_details()) \
                 _PRINT_CODE_AND_VALUE(EXPR, "EXPR", expr_value); \
-            m_passed_checks++; \
+            test_case->change_passed_checks(1); \
             check_result = CHECK_PASSED; \
         } \
         else \
         { \
             _PRINT_FAILED(check_string); \
-            if (!m_suppress_details) \
+            if (!test_case->get_suppress_details()) \
                 _PRINT_CODE_AND_VALUE(EXPR, "EXPR", expr_value); \
-            m_failed_checks++; \
+            test_case->change_failed_checks(1); \
             check_result = CHECK_FAILED; \
         } \
-        if (!m_suppress_details) \
+        if (!test_case->get_suppress_details()) \
             UtilityFunctions::print_rich(""); \
         return check_result; \
     }()
@@ -307,38 +284,38 @@
         if (error_count > 0) \
         { \
             _PRINT_ERRORED(check_string); \
-            if (!m_suppress_details) \
+            if (!test_case->get_suppress_details()) \
             { \
                 _PRINT_CODE_AND_VALUE(EXPR_A, "EXPR_A", expr_a_value); \
                 _PRINT_CODE_AND_VALUE(EXPR_B, "EXPR_B", expr_b_value); \
                 _PRINT_ERRORED_DETAILS(error_count, get_last_n_errors); \
             } \
-            m_errored_checks++; \
+            test_case->change_errored_checks(1); \
             check_result = CHECK_ERRORED; \
         } \
         else if (_ ## COMPARE(expr_a_value, expr_b_value)) \
         { \
             _PRINT_PASSED(check_string); \
-            if (!m_suppress_details) \
+            if (!test_case->get_suppress_details()) \
             { \
                 _PRINT_CODE_AND_VALUE(EXPR_A, "EXPR_A", expr_a_value); \
                 _PRINT_CODE_AND_VALUE(EXPR_B, "EXPR_B", expr_b_value); \
             } \
-            m_passed_checks++; \
+            test_case->change_passed_checks(1); \
             check_result = CHECK_PASSED; \
         } \
         else \
         { \
             _PRINT_FAILED(check_string); \
-            if (!m_suppress_details) \
+            if (!test_case->get_suppress_details()) \
             { \
                 _PRINT_CODE_AND_VALUE(EXPR_A, "EXPR_A", expr_a_value); \
                 _PRINT_CODE_AND_VALUE(EXPR_B, "EXPR_B", expr_b_value); \
             } \
-            m_failed_checks++; \
+            test_case->change_failed_checks(1); \
             check_result = CHECK_ERRORED; \
         } \
-        if (!m_suppress_details) \
+        if (!test_case->get_suppress_details()) \
             UtilityFunctions::print_rich(""); \
         return check_result; \
     }()

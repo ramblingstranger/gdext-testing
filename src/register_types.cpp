@@ -16,7 +16,7 @@ void initialize_gdext_testing_module(ModuleInitializationLevel p_level)
     if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE)
         return;
 
-    GDREGISTER_ABSTRACT_CLASS(Testing::TestCase);
+    GDREGISTER_CLASS(Testing::TestCase);
     GDREGISTER_CLASS(Testing::TestSuite);
 
     GDREGISTER_CLASS(ExampleTestSuite);

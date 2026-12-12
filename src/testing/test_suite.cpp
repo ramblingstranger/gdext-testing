@@ -4,18 +4,38 @@
 
 namespace godot::Testing
 {
-    void TestSuite::run_all_test_cases()
+    void TestSuite::reset_all_test_cases()
     {
-        UtilityFunctions::print_rich(LINE);
-        UtilityFunctions::print_rich(vformat("\n%s%s%s running...\n", TEST_NAME_START, this->get_class(), TEST_NAME_END));
-        UtilityFunctions::print_rich(LINE);
+        m_all_test_cases.clear();
+        for (const Dictionary& property_dict : this->get_property_list())
+        {
+            if (property_dict["class_name"] == StringName("TestCase"))
+            {
+                const String& test_case_name = property_dict["name"];
+                Ref<TestCase> test_case = memnew(TestCase(
+                    Callable(this, vformat("%s_test_case_body", test_case_name)),
+                    test_case_name.capitalize()
+                ));
+                m_all_test_cases.push_back(test_case);
+                this->set(test_case_name, m_all_test_cases.back());
+            }
+        }
 
         m_passed_test_cases = 0;
         m_mixed_test_cases = 0;
         m_failed_test_cases = 0;
         m_errored_test_cases = 0;
+    }
 
-        for (const auto& [_, test_case] : m_all_test_cases)
+    void TestSuite::run_all_test_cases()
+    {
+        UtilityFunctions::print_rich(LINE);
+        UtilityFunctions::print_rich(vformat("\n%s%s%s running...\n", TEST_NAME_START, this->get_class().capitalize(), TEST_NAME_END));
+        UtilityFunctions::print_rich(LINE);
+
+        this->reset_all_test_cases();
+
+        for (const Ref<TestCase>& test_case : m_all_test_cases)
         {
             if (!test_case.is_valid())
                 continue;
@@ -49,7 +69,7 @@ namespace godot::Testing
             test_suite_results += vformat(" %swith errors%s", ERRORED_START, ERRORED_END);
 
         UtilityFunctions::print_rich(LINE);
-        UtilityFunctions::print_rich(vformat("\n%s%s%s results: %s", TEST_NAME_START, this->get_class(), TEST_NAME_END, test_suite_results));
+        UtilityFunctions::print_rich(vformat("\n%s%s%s results: %s", TEST_NAME_START, this->get_class().capitalize(), TEST_NAME_END, test_suite_results));
         UtilityFunctions::print_rich(vformat("    test cases passed: %s%s%s", PASSED_START, m_passed_test_cases, PASSED_END));
         UtilityFunctions::print_rich(vformat("    test cases mixed: %s%s%s", MIXED_START, m_mixed_test_cases, MIXED_END));
         UtilityFunctions::print_rich(vformat("    test cases failed: %s%s%s", FAILED_START, m_failed_test_cases, FAILED_END));
@@ -57,19 +77,24 @@ namespace godot::Testing
         UtilityFunctions::print_rich(LINE);
     }
 
+    Callable TestSuite::get_all_test_cases_resetter()
+    {
+        return m_all_test_cases_resetter;
+    }
+
     Callable TestSuite::get_all_test_cases_runner()
     {
         return m_all_test_cases_runner;
     }
 
-    bool TestSuite::get_suppress_details() const
-    {
-        return m_suppress_details;
-    }
-
     void TestSuite::set_suppress_details(bool suppress_details)
     {
         m_suppress_details = suppress_details;
+    }
+
+    bool TestSuite::get_suppress_details() const
+    {
+        return m_suppress_details;
     }
 
     std::int64_t TestSuite::get_passed_test_cases() const
@@ -92,8 +117,26 @@ namespace godot::Testing
         return m_errored_test_cases;
     }
 
+    TypedArray<Ref<TestCase>> TestSuite::get_all_test_cases()
+    {
+        TypedArray<Ref<TestCase>> test_cases;
+        for (const Ref<TestCase>& test_case : m_all_test_cases)
+            test_cases.push_back(test_case);
+        return test_cases;
+    }
+
+    void TestSuite::_notification(int what)
+    {
+        if (what == NOTIFICATION_READY)
+            this->reset_all_test_cases();
+    }
+
     void TestSuite::_bind_methods()
     {
+        ClassDB::bind_method(D_METHOD("reset_all_test_cases"), &TestSuite::reset_all_test_cases);
+        ClassDB::bind_method(D_METHOD("get_all_test_cases_resetter"), &TestSuite::get_all_test_cases_resetter);
+        ADD_PROPERTY(PropertyInfo(Variant::CALLABLE, "all_test_cases_resetter", PROPERTY_HINT_TOOL_BUTTON, "Reset all test cases,Reload", PROPERTY_USAGE_EDITOR), "", "get_all_test_cases_resetter");
+
         ClassDB::bind_method(D_METHOD("run_all_test_cases"), &TestSuite::run_all_test_cases);
         ClassDB::bind_method(D_METHOD("get_all_test_cases_runner"), &TestSuite::get_all_test_cases_runner);
         ADD_PROPERTY(PropertyInfo(Variant::CALLABLE, "all_test_cases_runner", PROPERTY_HINT_TOOL_BUTTON, "Run all test cases,Play", PROPERTY_USAGE_EDITOR), "", "get_all_test_cases_runner");
@@ -113,5 +156,7 @@ namespace godot::Testing
 
         ClassDB::bind_method(D_METHOD("get_errored_test_cases"), &TestSuite::get_errored_test_cases);
         ADD_PROPERTY(PropertyInfo(Variant::INT, "errored_test_cases", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_READ_ONLY | PROPERTY_USAGE_EDITOR), "", "get_errored_test_cases");
+
+        ClassDB::bind_method(D_METHOD("get_all_test_cases"), &TestSuite::get_all_test_cases);
     }
 }
